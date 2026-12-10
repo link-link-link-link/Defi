@@ -80,6 +80,14 @@ public func computeLayout(
         target.width = acceptance.accepted.width
         target.height = acceptance.accepted.height
       }
+      // A lone window taller than the gapped viewport but no taller than the viewport
+      // (Photoshop keeps the whole visible height, a terminal its panes' minimum) gives up
+      // its outer vertical gaps rather than leave the screen: its bottom meets the viewport's.
+      if column.windows.count == 1, target.height <= viewport.height,
+        target.y + target.height > viewport.y + viewport.height
+      {
+        target.y = viewport.y + viewport.height - target.height
+      }
       frames.append(FrameAssignment(windowID: windowID, frame: target))
     }
   }

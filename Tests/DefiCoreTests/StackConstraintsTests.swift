@@ -280,6 +280,21 @@ struct StackConstraintsTests {
   }
 
   @Test
+  func `A lone window taller than its gapped slot rises into the outer gaps to stay on screen`() {
+    let layout = { (minimum: Double) in
+      computeLayout(
+        workspace: Workspace(id: WorkspaceID(rawValue: "1"), columns: [self.stack([1])]),
+        viewport: Rect(x: 0, y: 30, width: 1_000, height: 1_000),
+        windows: [self.window(1, minimumHeight: minimum)], settings: LayoutSettings()
+      ).map(\.frame)
+    }
+    #expect(layout(990).map(\.y) == [38])
+    #expect(layout(995).map(\.y) == [35])
+    #expect(layout(1_000).map(\.y) == [30])
+    #expect(layout(1_000).map(\.height) == [1_000])
+  }
+
+  @Test
   func `A tall minimum never squeezes a neighbour below the managed minimum height`() {
     let windows = [id(1): window(1, minimumHeight: 450), id(2): window(2, minimumHeight: 450), id(3): window(3)]
     #expect(heights([1, 2, 3], windows: Array(windows.values)) == [450, 450, 100])
