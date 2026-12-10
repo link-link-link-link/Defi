@@ -52,6 +52,36 @@ struct DisplayArrangementControllerTests {
   }
 
   @Test
+  func `A restart after System Settings saved the desk as applied isolates again`() throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let stateURL = directory.appending(path: "arrangement.json")
+    let desk = [
+      first: Rect(x: 0, y: 0, width: 1_000, height: 700),
+      second: Rect(x: 1_000, y: 0, width: 1_000, height: 700),
+    ]
+    var current = desk
+    func controller() -> DisplayArrangementController {
+      DisplayArrangementController(
+        readFrames: { current }, applyFrames: { frames, _ in current = frames; return .success },
+        primaryDisplay: { first }, stateURL: stateURL, sessionID: "s"
+      )
+    }
+    let initial = controller()
+    #expect(initial.reconcile())
+    let isolated = current
+    #expect(isolated != desk)
+    // System Settings shows the desk, and the daemon stops while it does.
+    #expect(initial.setSuspended(true))
+    _ = initial.reconcile()
+    #expect(current == desk)
+    let restarted = controller()
+    #expect(restarted.reconcile())
+    #expect(current == isolated)
+    #expect(restarted.status == "isolated")
+  }
+
+  @Test
   func incompleteDisplayListDoesNotOverwriteSavedArrangement() throws {
     let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }

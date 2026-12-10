@@ -121,7 +121,10 @@ public final class DisplayArrangementController {
     let identities = identities(of: current)
     // Display-mode changes can commit our temporary origins to the macOS session.
     // Recover only our exact last geometry; a new native arrangement wins.
+    // A record whose geometry is the desk itself (saved while System Settings suspended the
+    // staircase) has nothing to recover: adopting it left the displays native for good.
     if appliedFrames.isEmpty, let savedState, savedState.technical == current,
+      savedState.technical != savedState.desk,
       savedState.identities == identities, Set(savedState.desk.keys) == Set(current.keys),
       !isDisplayStaircase(savedState.desk, primary: primary)
     {
