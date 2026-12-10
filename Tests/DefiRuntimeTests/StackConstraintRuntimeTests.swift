@@ -135,5 +135,15 @@ struct StackConstraintRuntimeTests {
     #expect(state.windows[finder]?.minimumTiledHeight == 252)
     #expect(target(finder).height >= 252)
     #expect(ids.map { target($0).y + target($0).height }.max()! <= viewport.height)
+
+    // Seen shorter later (a slow app that had not resized yet, or the user resizing it),
+    // the window never needed that height: the learned minimum is forgotten.
+    let shorter = observed.map { window -> Window in
+      var window = window
+      if window.id == finder { window.frame.height = 150 }
+      return window
+    }
+    reconcileWindows(shorter, config: Config(), state: &state)
+    #expect(state.windows[finder]?.minimumTiledHeight == nil)
   }
 }

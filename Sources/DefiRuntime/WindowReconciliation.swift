@@ -293,8 +293,13 @@ public func reconcileWindows(
           updated.maximumTiledWidth = existing.maximumTiledWidth
         }
         if !fullscreenWindowIDs.contains(window.id) {
-          // A height the app refused stays learned, as widths do.
-          updated.minimumTiledHeight = [window.minimumTiledHeight, existing.minimumTiledHeight]
+          // A height the app refused stays learned, as widths do, until the window is seen
+          // shorter than it: a slow app read back before it resized (Herdr moved to a
+          // shorter display) looked like a refusal and held the window off screen for good.
+          let learned = existing.minimumTiledHeight.flatMap {
+            window.frame.height + tiledWidthRoundingLimit < $0 ? nil : $0
+          }
+          updated.minimumTiledHeight = [window.minimumTiledHeight, learned]
             .compactMap { $0 }.max()
         }
         if let acceptance = existing.tiledSizeAcceptance,
