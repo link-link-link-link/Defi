@@ -9,8 +9,32 @@ public final class UserInputTracker: @unchecked Sendable {
   }
 
   public struct FocusIntent: Equatable, Sendable {
+    /// How long a keyboard intent may authorize a native focus change. A Command release
+    /// with no visible keys may be a stray press, so it must not wait for a later focus
+    /// change the app makes on its own.
+    public static let keyboardLifetime: TimeInterval = 2
+
     public let timestamp: TimeInterval
     public let source: FocusIntentSource
+    /// `ProcessInfo.systemUptime` when recorded: event timestamps may be mach ticks, so
+    /// age is measured on this clock instead.
+    public let recordedAt: TimeInterval
+
+    public init(
+      timestamp: TimeInterval,
+      source: FocusIntentSource,
+      recordedAt: TimeInterval = ProcessInfo.processInfo.systemUptime
+    ) {
+      self.timestamp = timestamp
+      self.source = source
+      self.recordedAt = recordedAt
+    }
+
+    public func keyboardIntentIsFresh(
+      at now: TimeInterval = ProcessInfo.processInfo.systemUptime
+    ) -> Bool {
+      now - recordedAt <= Self.keyboardLifetime
+    }
   }
 
   public struct FocusRecoveryTarget: Equatable, Sendable {

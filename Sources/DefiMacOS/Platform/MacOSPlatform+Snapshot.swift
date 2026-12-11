@@ -1011,7 +1011,8 @@ extension SnapshotEngine {
       mouseFocusIntentTimestamp = focusIntent.timestamp
       keyboardFocusIntentTimestamp = nil
     } else if let focusIntent = userInput.latestFocusIntent,
-      case .keyboard = focusIntent.source
+      case .keyboard = focusIntent.source,
+      focusIntent.keyboardIntentIsFresh()
     {
       mouseFocusIntentWindowID = nil
       mouseFocusIntentTimestamp = nil

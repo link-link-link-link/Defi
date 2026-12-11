@@ -596,3 +596,68 @@ struct HotKeyRegistrationStatusTests {
     #expect(reports.withLock { $0 } == 2, "Resuming must report the real registration result")
   }
 }
+
+struct CommandChordFocusIntentTests {
+  @Test func commandTabAndBacktickAreKeyboardFocusIntents() {
+    #expect(keyDownIsKeyboardFocusIntent(code: 48, commandPressed: true))
+    #expect(keyDownIsKeyboardFocusIntent(code: 50, commandPressed: true))
+    #expect(keyDownIsKeyboardFocusIntent(code: 10, commandPressed: true))
+    #expect(!keyDownIsKeyboardFocusIntent(code: 50, commandPressed: false))
+    #expect(!keyDownIsKeyboardFocusIntent(code: 13, commandPressed: true))  // Command-W
+  }
+
+  @Test func swallowedChordHeldLongEnoughChoseAWindow() {
+    var state = CommandChordFocusIntentState()
+    let result1 = state.flagsChanged(commandHeld: true, at: 10)
+    #expect(!result1)
+    let result2 = state.flagsChanged(commandHeld: false, at: 10.5)
+    #expect(result2)
+  }
+
+  @Test func briefCommandTapIsNotAnIntent() {
+    var state = CommandChordFocusIntentState()
+    let result3 = state.flagsChanged(commandHeld: true, at: 10)
+    #expect(!result3)
+    let result4 = state.flagsChanged(commandHeld: false, at: 10.05)
+    #expect(!result4)
+  }
+
+  @Test func chordWithVisibleShortcutIsNotAnIntent() {
+    var state = CommandChordFocusIntentState()
+    let result5 = state.flagsChanged(commandHeld: true, at: 10)
+    #expect(!result5)
+    state.noteKeyOrClick(isFocusKey: false)  // Command-C reached Defi
+    let result6 = state.flagsChanged(commandHeld: false, at: 11)
+    #expect(!result6)
+  }
+
+  @Test func commandTabChordRenewsTheIntentAtRelease() {
+    var state = CommandChordFocusIntentState()
+    let result7 = state.flagsChanged(commandHeld: true, at: 10)
+    #expect(!result7)
+    state.noteKeyOrClick(isFocusKey: true)
+    state.noteKeyOrClick(isFocusKey: false)  // arrows while browsing the switcher
+    let result8 = state.flagsChanged(commandHeld: false, at: 10.05)
+    #expect(result8)
+  }
+
+  @Test func otherModifierChangesKeepTheChordOpen() {
+    var state = CommandChordFocusIntentState()
+    let result9 = state.flagsChanged(commandHeld: true, at: 10)
+    #expect(!result9)
+    let result10 = state.flagsChanged(commandHeld: true, at: 10.1)  // Shift pressed
+    #expect(!result10)
+    let result11 = state.flagsChanged(commandHeld: true, at: 10.2)  // Shift released
+    #expect(!result11)
+    let result12 = state.flagsChanged(commandHeld: false, at: 10.3)
+    #expect(result12)
+    let result13 = state.flagsChanged(commandHeld: false, at: 10.4)  // no chord open
+    #expect(!result13)
+  }
+
+  @Test func keyboardIntentExpires() {
+    let intent = UserInputTracker.FocusIntent(timestamp: 1, source: .keyboard, recordedAt: 100)
+    #expect(intent.keyboardIntentIsFresh(at: 101.5))
+    #expect(!intent.keyboardIntentIsFresh(at: 102.5))
+  }
+}

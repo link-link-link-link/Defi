@@ -184,6 +184,55 @@ func hotKeyModifierBits(_ flags: CGEventFlags) -> UInt64 {
   flags.rawValue & hotKeyModifierMask.rawValue
 }
 
+/// Command-Tab (48) and Command-` (50 ANSI grave, 10 ISO section) move native focus,
+/// across apps or among one app's windows: either may reveal another workspace.
+func keyDownIsKeyboardFocusIntent(code: CGKeyCode, commandPressed: Bool) -> Bool {
+  commandPressed && (code == 48 || code == 50 || code == 10)
+}
+
+/// Judges, at the Command release, whether a Command chord just chose a window.
+///
+/// A chord with Command-Tab or Command-` chose one: the release renews that intent, so its
+/// lifetime counts from the choice rather than from the first Tab of a long browse. A chord
+/// in which this tap saw no key and no click is another tool's switcher (BetterCmdTab,
+/// AltTab) that took the keys ahead of Defi's tail-appended tap; it counts only when
+/// Command was held for `minimumSwallowedHold`, so brushing Command alone does not.
+struct CommandChordFocusIntentState: Equatable, Sendable {
+  static let minimumSwallowedHold: TimeInterval = 0.12
+
+  private var pressedAt: TimeInterval?
+  private var sawInput = false
+  private var sawFocusKey = false
+
+  /// Returns true for the release that should record a keyboard focus intent.
+  /// `timestamp` is the event's own clock in seconds; only differences are used.
+  mutating func flagsChanged(commandHeld: Bool, at timestamp: TimeInterval) -> Bool {
+    if commandHeld {
+      if pressedAt == nil {
+        pressedAt = timestamp
+        sawInput = false
+        sawFocusKey = false
+      }
+      return false
+    }
+    guard let start = pressedAt else { return false }
+    pressedAt = nil
+    if sawFocusKey { return true }
+    return !sawInput && timestamp - start >= Self.minimumSwallowedHold
+  }
+
+  mutating func noteKeyOrClick(isFocusKey: Bool) {
+    guard pressedAt != nil else { return }
+    if isFocusKey { sawFocusKey = true } else { sawInput = true }
+  }
+
+  mutating func reset() {
+    pressedAt = nil
+    sawInput = false
+    sawFocusKey = false
+  }
+}
+
 struct CapturedHotKeyModifierReleaseState: Equatable, Sendable {
   private(set) var heldModifierBits: UInt64 = 0
 

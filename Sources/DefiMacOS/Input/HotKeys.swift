@@ -367,6 +367,10 @@ final class InputMonitor: @unchecked Sendable {
   private var pointerDeliveryGeneration: UInt64 = 0
   private var lastPointerDeliveryTimestamp: TimeInterval?
   private var capturedModifierReleaseState = CapturedHotKeyModifierReleaseState()
+  /// Guarded by `lock`.
+  private var commandChordFocusIntent = CommandChordFocusIntentState()
+  /// Set by the flags change that ends a chord which chose a window, read by its record.
+  private var commandChordEndedWithFocusIntent = false
   private var overviewModeEnabled = false
   private var cheatsheetVisible = false
   /// Escape cancels the recent windows switcher while it is open.
@@ -589,6 +593,8 @@ final class InputMonitor: @unchecked Sendable {
       pointerDeliveryScheduled = false
       lastPointerDeliveryTimestamp = nil
       capturedModifierReleaseState.reset()
+      commandChordFocusIntent.reset()
+      commandChordEndedWithFocusIntent = false
       lock.unlock()
       userInputTracker.invalidate(at: timestamp)
       pointerMotionTracker.invalidate(at: timestamp)
@@ -641,6 +647,13 @@ final class InputMonitor: @unchecked Sendable {
     ) && (ShortcutCapture.capturesKeyboard || textInputFocused())
     let tracksGeneralUserInput: Bool
     if type == .flagsChanged {
+      // Every flags change, recorded or not, so the chord state never misses a press.
+      let commandHeld = event.flags.contains(.maskCommand)
+      lock.withLock {
+        commandChordEndedWithFocusIntent = commandChordFocusIntent.flagsChanged(
+          commandHeld: commandHeld, at: eventSeconds(event.timestamp)
+        )
+      }
       tracksGeneralUserInput = capturedModifierReleaseState.shouldRecord(
         flagsChangedTo: hotKeyModifierBits(event.flags)
       )
@@ -732,6 +745,15 @@ final class InputMonitor: @unchecked Sendable {
     let isKeyDown = type == .keyDown
     let code = CGKeyCode(event.getIntegerValueField(.keyboardEventKeycode))
     let commandPressed = event.flags.contains(.maskCommand)
+    let focusKeyDown = isKeyDown
+      && keyDownIsKeyboardFocusIntent(code: code, commandPressed: commandPressed)
+    let commandChordChoseWindow: Bool = lock.withLock {
+      if isKeyDown || eventIsMouseButtonDown(type) {
+        commandChordFocusIntent.noteKeyOrClick(isFocusKey: focusKeyDown)
+      }
+      defer { commandChordEndedWithFocusIntent = false }
+      return type == .flagsChanged && commandChordEndedWithFocusIntent
+    }
     let focusIntent: UserInputTracker.FocusIntentSource?
     if eventIsMouseButtonDown(type) {
       let rawWindowID = event.getIntegerValueField(
@@ -741,7 +763,7 @@ final class InputMonitor: @unchecked Sendable {
         eventType: type,
         rawWindowID: rawWindowID
       )
-    } else if commandPressed && code == Self.commandTabKeyCode {
+    } else if focusKeyDown || commandChordChoseWindow {
       focusIntent = .keyboard
     } else {
       focusIntent = nil
