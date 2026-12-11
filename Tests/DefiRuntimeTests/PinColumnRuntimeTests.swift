@@ -29,6 +29,32 @@ struct PinColumnRuntimeTests {
   }
 
   @Test(arguments: [ColumnPin.left, .right])
+  func `Unpin returns the focused column from either edge`(edge: ColumnPin) throws {
+    var state = try makeState(windowCount: 3)
+    try reduce(.pinColumn(edge), on: monitorID, state: &state, viewports: viewports)
+    #expect(state.monitors[0].workspaces[0].columns.contains { $0.pin == edge })
+
+    try reduce(.unpinColumn, on: monitorID, state: &state, viewports: viewports)
+    let workspace = state.monitors[0].workspaces[0]
+    #expect(workspace.columns.allSatisfy { $0.pin == nil })
+    #expect(workspace.columns.flatMap(\.windows).count == 3)
+  }
+
+  @Test
+  func `Unpin leaves an unpinned focused column alone`() throws {
+    var state = try makeState(windowCount: 3)
+    try reduce(.focusColumn(.first), on: monitorID, state: &state, viewports: viewports)
+    try reduce(.pinColumn(.right), on: monitorID, state: &state, viewports: viewports)
+    let pinned = state.monitors[0].workspaces[0].columns.map(\.pin)
+    try reduce(.focusColumn(.first), on: monitorID, state: &state, viewports: viewports)
+    let before = state.monitors[0].workspaces[0]
+    #expect(before.columns[before.focusedColumn].pin == nil)
+
+    try reduce(.unpinColumn, on: monitorID, state: &state, viewports: viewports)
+    #expect(state.monitors[0].workspaces[0].columns.map(\.pin) == pinned)
+  }
+
+  @Test(arguments: [ColumnPin.left, .right])
   func `The pinned column shows on every workspace and keeps the trailing one empty`(
     edge: ColumnPin
   ) throws {

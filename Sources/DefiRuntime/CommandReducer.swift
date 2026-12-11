@@ -204,6 +204,23 @@ public func reduce(
           settings: layout
         )
       }
+    case .unpinColumn:
+      let index = try workspaceIndex(state.monitors[monitorIndex])
+      let workspace = state.monitors[monitorIndex].workspaces[index]
+      // Unpinning toggles the column's own edge; an unpinned column is left alone.
+      if workspace.columns.indices.contains(workspace.focusedColumn),
+        let edge = workspace.columns[workspace.focusedColumn].pin
+      {
+        state.monitors[monitorIndex].workspaces[index].focusedLayer = .tiled
+        try togglePinnedColumn(
+          edge,
+          in: &state.monitors[monitorIndex].workspaces[index],
+          viewport: viewports[state.monitors[monitorIndex].id]
+            ?? Rect(x: 0, y: 0, width: 1_000, height: 1),
+          windows: workspace.columns.flatMap(\.windows).compactMap { state.windows[$0] },
+          settings: layout
+        )
+      }
     case .moveColumn(let direction), .moveWindow(let direction):
       let index = try workspaceIndex(state.monitors[monitorIndex])
       if !state.monitors[monitorIndex].workspaces[index].columns.isEmpty {
@@ -735,7 +752,7 @@ private func commandMutatesNativeFullscreenSelection(_ command: Command) -> Bool
     .moveColumnToWorkspace, .moveWindowToWorkspaceTarget, .moveWindowOrToWorkspace,
     .reorderWorkspace, .moveWorkspaceToMonitor,
     .maximizeColumn, .setColumnWidth, .expandColumnToAvailableWidth, .centerColumn, .centerVisibleColumns,
-    .pinColumn,
+    .pinColumn, .unpinColumn,
     .toggleFloating, .toggleScratchpadWindow, .joinWindow, .unjoinWindows, .consumeOrExpelWindow,
     .swapWindow, .setWindowHeight, .resetWindowHeight, .switchPresetWindowHeight:
     true
