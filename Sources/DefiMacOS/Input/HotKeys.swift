@@ -150,6 +150,8 @@ public final class HotKeyManager {
     self.bindings = bindings
     self.bindingError = bindingError
     configurationError = bindingError
+    let passthrough = Set(config.input.passthroughApps.map { $0.lowercased() })
+    shortcutPassthroughApps.withLock { $0 = passthrough }
     let (keys, aliases, written) = (config.keys, config.modifierAliases, Set(config.keyOverrides.keys))
     resolveBindings = followsKeyboardLayout
       ? { @MainActor () -> HotKeyResolution? in

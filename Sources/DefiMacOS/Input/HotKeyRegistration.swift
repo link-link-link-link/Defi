@@ -34,6 +34,7 @@ final class HotKeyRegistration: @unchecked Sendable {
   /// Accelerators whose chord another app already reserves; a layout change or reload retries them.
   @MainActor private var held: [String] = []
   @MainActor private var registrationFailed = false
+  @MainActor private var activationObserver: NSObjectProtocol?
 
   /// `resolve`, when given, reads the keyboard layout and runs on the main thread only.
   init(bindings: [Key: (accelerator: String, command: String)], monitor: InputMonitor,
@@ -75,6 +76,9 @@ final class HotKeyRegistration: @unchecked Sendable {
         }
         self.observer = observer
         CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
+        activationObserver = NSWorkspace.shared.notificationCenter.addObserver(
+          forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] _ in MainActor.assumeIsolated { self?.refresh() } }
         if let resolve {
           if let resolution = resolve() { adopt(resolution) }
           layoutObserver = KeyboardLayoutObserver { [weak self] in self?.layoutChanged() }
@@ -113,6 +117,7 @@ final class HotKeyRegistration: @unchecked Sendable {
     // interceptor remains independent of these reservations.
     let shouldSuspend = ShortcutCapture.capturesKeyboard
       || (settingsTextInputFocused.withLock { $0 } && NSApplication.shared.isActive)
+      || frontmostAppTakesShortcuts()
     guard suspended != shouldSuspend else { return }
     suspended = shouldSuspend
     unregister()
@@ -175,10 +180,19 @@ final class HotKeyRegistration: @unchecked Sendable {
         if let observer { CFRunLoopObserverInvalidate(observer) }
         observer = nil
         layoutObserver = nil
+        if let activationObserver { NSWorkspace.shared.notificationCenter.removeObserver(activationObserver) }
+        activationObserver = nil
         unregister()
         if let eventHandler { RemoveEventHandler(eventHandler) }
         eventHandler = nil
       }
     }
   }
+}
+
+/// A Screen Sharing window, for example, forwards the shortcuts to the remote Mac's own Defi.
+@MainActor func frontmostAppTakesShortcuts() -> Bool {
+  let apps = shortcutPassthroughApps.withLock { $0 }
+  guard !apps.isEmpty, let app = NSWorkspace.shared.frontmostApplication else { return false }
+  return [app.bundleIdentifier, app.localizedName].contains { $0.map { apps.contains($0.lowercased()) } ?? false }
 }

@@ -818,8 +818,8 @@ moves shows each step.
 
 ## `[input]`
 
-Focus that follows the pointer, a pointer that follows focus, and trackpad
-swipes.
+Focus that follows the pointer, a pointer that follows focus, trackpad
+swipes, and apps that receive Defi's shortcuts.
 
 ```toml
 [input]
@@ -835,6 +835,7 @@ scroll_gesture_snap = true
 haptics = true
 overview_gesture = false
 overview_gesture_fingers = 4
+passthrough_apps = []
 ```
 
 | Setting | Default | Values | Description |
@@ -851,6 +852,7 @@ overview_gesture_fingers = 4
 | `haptics` | `true` | boolean | Taps a Force Touch trackpad as a swipe or a dragged window reaches another column or workspace. |
 | `overview_gesture` | `false` | boolean | Opens the Overview with a swipe up and closes it with one down. Needs Mission Control's swipe elsewhere; see [Overview gesture](#overview-gesture). |
 | `overview_gesture_fingers` | `4` | `3`, `4` | Fingers that swipe the Overview open and closed. |
+| `passthrough_apps` | `[]` | bundle IDs or app names | While one of these apps is frontmost, Defi registers no shortcuts, so they reach the app. For Screen Sharing (`"com.apple.ScreenSharing"`) this lets the remote Mac's Defi take them. Matched exactly, ignoring case. Gestures still act locally. |
 
 Pointer-driven focus never moves the pointer, and CLI commands and native app
 focus changes never do either, so the two options can run together without

@@ -5,6 +5,8 @@ import Foundation
 import Synchronization
 
 package let settingsTextInputFocused = Mutex(false)
+/// `[input].passthrough_apps`, lowercased: bundle IDs or names whose frontmost windows get Defi's shortcuts.
+package let shortcutPassthroughApps = Mutex<Set<String>>([])
 
 func hotKeyTargetIsCurrentApplication(
   _ targetPID: pid_t?, currentPID: pid_t, recordingShortcut: Bool = false

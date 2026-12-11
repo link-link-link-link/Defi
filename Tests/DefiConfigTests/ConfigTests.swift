@@ -149,6 +149,7 @@ struct ConfigTests {
     ("[decorations.borders]\ncolor = \"ffffff\"", .invalidValue("decorations.borders.color")),
     ("[decorations.borders]\ninactive_dim = 0.95", .invalidValue("decorations.borders.inactive_dim")),
     ("[input]\nfocus_follows_mouse_delay_ms = -1", .invalidValue("input.focus_follows_mouse_delay_ms")),
+    ("[input]\npassthrough_apps = [\" \"]", .invalidValue("input.passthrough_apps")),
     ("[input]\nfocus_follows_mouse_max_scroll_amount = -0.1",
       .invalidValue("input.focus_follows_mouse_max_scroll_amount")),
     ("[input]\nfocus_follows_mouse_max_scroll_amount = 1.1",
@@ -225,6 +226,7 @@ struct ConfigTests {
       mouse_follows_focus = true
       scroll_gestures = true
       scroll_gesture_modifier = "cmd+shift"
+      passthrough_apps = ["com.apple.ScreenSharing"]
 
       [layout]
       gaps = 8
@@ -260,6 +262,8 @@ struct ConfigTests {
     #expect(config.overview.zoom == 0.25)
     #expect(config.input.scrollGestures)
     #expect(config.scrollGestureModifier == "cmd+shift")
+    #expect(config.input.passthroughApps == ["com.apple.ScreenSharing"])
+    #expect(Config().input.passthroughApps.isEmpty)
     #expect(Config().scrollGestureModifier == Config().mod)
     let swipe = try Config.decode(Data("[input]\nscroll_gesture_fingers = 3\nscroll_gesture_modifier = \"none\"".utf8))
     #expect(swipe.input.scrollGestureFingers == 3)

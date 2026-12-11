@@ -22,6 +22,8 @@ public struct InputConfig: Codable, Equatable, Sendable {
   public var overviewGesture: Bool
   /// Three or four.
   public var overviewGestureFingers: Int
+  /// Apps that receive Defi's shortcuts while frontmost, by bundle ID or name.
+  public var passthroughApps: [String]
 
   public init(
     focusFollowsMouse: Bool = false,
@@ -35,7 +37,8 @@ public struct InputConfig: Codable, Equatable, Sendable {
     scrollGestureSnap: Bool = true,
     haptics: Bool = true,
     overviewGesture: Bool = false,
-    overviewGestureFingers: Int = 4
+    overviewGestureFingers: Int = 4,
+    passthroughApps: [String] = []
   ) {
     self.focusFollowsMouse = focusFollowsMouse
     self.focusFollowsMouseMaxScrollAmount = focusFollowsMouseMaxScrollAmount
@@ -49,6 +52,7 @@ public struct InputConfig: Codable, Equatable, Sendable {
     self.haptics = haptics
     self.overviewGesture = overviewGesture
     self.overviewGestureFingers = overviewGestureFingers
+    self.passthroughApps = passthroughApps
   }
 
   /// Swipes that move the strip keep their vertical axis for the workspaces.
@@ -69,6 +73,7 @@ public struct InputConfig: Codable, Equatable, Sendable {
     case haptics
     case overviewGesture = "overview_gesture"
     case overviewGestureFingers = "overview_gesture_fingers"
+    case passthroughApps = "passthrough_apps"
   }
 
   public init(from decoder: Decoder) throws {
@@ -100,6 +105,8 @@ public struct InputConfig: Codable, Equatable, Sendable {
       try values.decodeIfPresent(Bool.self, forKey: .overviewGesture) ?? defaults.overviewGesture
     overviewGestureFingers =
       try values.decodeIfPresent(Int.self, forKey: .overviewGestureFingers) ?? defaults.overviewGestureFingers
+    passthroughApps =
+      try values.decodeIfPresent([String].self, forKey: .passthroughApps) ?? defaults.passthroughApps
   }
 }
 
