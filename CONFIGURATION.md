@@ -1245,9 +1245,10 @@ System Settings, which Defi calls the desk. When the pointer reaches an edge
 shared on the desk, Defi moves it to the matching point of the neighboring
 display, while moving or dragging. Change the arrangement in System Settings at
 any time; Defi adopts it as the new desk. While System Settings is the active
-app, Defi lifts the staircase so Displays shows and edits the desk, and puts the
-staircase back when you switch away. Focus does not follow the pointer
-meanwhile; click another window to leave System Settings.
+app and shows its Displays page, Defi lifts the staircase so Displays shows and
+edits the desk, and puts the staircase back when you open another page or switch
+away. Other pages leave the staircase in place. Focus does not follow the pointer
+while the staircase is lifted; click another window to leave System Settings.
 
 When you connect another set of displays, such as a monitor at home and another
 at the office, the desk is the arrangement macOS restores for that set, as it
@@ -1260,7 +1261,7 @@ different monitor never inherits another one's side.
 | --- | --- |
 | `native` | The desk needs no staircase. |
 | `isolated` | The staircase is active and the pointer follows the desk. |
-| `suspended` | System Settings is active, so the desk is shown without the staircase. |
+| `suspended` | System Settings › Displays is active, so the desk is shown without the staircase. |
 | `ambiguous` | The displays already form Defi's staircase and no desk is known. Defi keeps native pointer movement. Rearrange the displays in System Settings › Displays to fix it. |
 | `observation-mismatch` | macOS accepted the change but reported other display frames. Defi restores the previous arrangement and keeps native pointer movement until a later change succeeds. |
 | `failed:<code>` | macOS refused the change. Defi keeps native pointer movement until a later change succeeds. |

@@ -542,6 +542,45 @@ struct DisplayArrangementControllerTests {
   }
 
   @Test
+  func `Only the Displays page of the active System Settings lifts the staircase`() {
+    var pane: String? = "com.apple.settings.general"
+    var pendingReads: [(String?) -> Void] = []
+    var observeChange: (() -> Void)?
+    var lifted: [Bool] = []
+    let watcher = SystemSettingsDisplaysPane(
+      readPane: { _, completion in pendingReads.append(completion) },
+      observePane: { _, handler in observeChange = handler; return NSObject() },
+      changed: { lifted.append($0) }
+    )
+    func finishReads() {
+      let reads = pendingReads
+      pendingReads = []
+      for read in reads { read(pane) }
+    }
+    let settings = SystemSettingsDisplaysPane.bundleIdentifier
+
+    watcher.activated(bundleIdentifier: settings, processID: 7)
+    finishReads()
+    #expect(lifted == [false])
+
+    pane = SystemSettingsDisplaysPane.displaysPane
+    observeChange?()
+    finishReads()
+    #expect(lifted.last == true)
+
+    watcher.activated(bundleIdentifier: "dev.herdr.app", processID: 8)
+    #expect(lifted.last == false)
+
+    // A read started while System Settings was active must not lift the staircase later.
+    watcher.activated(bundleIdentifier: settings, processID: 7)
+    watcher.activated(bundleIdentifier: "dev.herdr.app", processID: 8)
+    let count = lifted.count
+    finishReads()
+    #expect(lifted.count == count)
+    #expect(lifted.last == false)
+  }
+
+  @Test
   func `System Settings shows the desk after a resolution change`() {
     var current = [
       first: Rect(x: 0, y: 0, width: 1_000, height: 700),

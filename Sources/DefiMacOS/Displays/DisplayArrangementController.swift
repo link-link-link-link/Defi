@@ -20,6 +20,7 @@ public final class DisplayArrangementController {
   private var suspended = false
   private var suspensionChanged = false
   private var activationObserver: NSObjectProtocol?
+  private var displaysPane: SystemSettingsDisplaysPane?
   private let readFrames: () -> [MonitorID: Rect]
   private let applyFrames: ([MonitorID: Rect], CGConfigureOption) -> CGError
   private let primaryDisplay: () -> MonitorID
@@ -76,22 +77,27 @@ public final class DisplayArrangementController {
 
   public var needsReconciliation: Bool { pending }
 
-  /// System Settings shows and edits the technical arrangement: show the desk there so
-  /// the user sees and rearranges their real displays, and restore the staircase after.
-  public func suspendWhileSystemSettingsIsActive(_ changed: @escaping @MainActor () -> Void) {
-    let systemSettings = "com.apple.systempreferences"
+  /// System Settings › Displays shows and edits the technical arrangement: show the desk
+  /// there so the user sees and rearranges their real displays, and restore the staircase after.
+  public func suspendWhileSystemSettingsShowsDisplays(_ changed: @escaping @MainActor () -> Void) {
+    let pane = SystemSettingsDisplaysPane { [weak self] showsDisplays in
+      if self?.setSuspended(showsDisplays) == true { changed() }
+    }
+    displaysPane = pane
     activationObserver = NSWorkspace.shared.notificationCenter.addObserver(
       forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
-    ) { [weak self] notification in
+    ) { notification in
       let application = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-      let active = application?.bundleIdentifier == systemSettings
+      let bundleIdentifier = application?.bundleIdentifier
+      let processID = application?.processIdentifier
       MainActor.assumeIsolated {
-        if self?.setSuspended(active) == true { changed() }
+        pane.activated(bundleIdentifier: bundleIdentifier, processID: processID)
       }
     }
-    // Defi usually starts right after the Accessibility grant, inside System Settings.
-    let frontmost = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
-    if setSuspended(frontmost == systemSettings) { changed() }
+    let frontmost = NSWorkspace.shared.frontmostApplication
+    pane.activated(
+      bundleIdentifier: frontmost?.bundleIdentifier, processID: frontmost?.processIdentifier
+    )
   }
 
   /// Returns true when the caller must reconcile.
